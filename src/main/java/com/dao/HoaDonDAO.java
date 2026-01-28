@@ -35,6 +35,7 @@ public class HoaDonDAO {
                 }
 
                 int maSP = rs.getInt("MaSP");
+                if (rs.wasNull()) continue;  // BỎ QUA vì hóa đơn không có sản phẩm
                 int soLuong = rs.getInt("SoLuong");
                 hd.addCTHD(maSP, soLuong);
             }
@@ -165,8 +166,10 @@ public class HoaDonDAO {
                     hd.setMaNV(rs.getInt("MaNV"));
                     hd.setNgayLap(rs.getDate("NgayLap"));
                 }
-                hd.addCTHD(rs.getInt("MaSP"), rs.getInt("SoLuong"));
-            }
+            int maSP = rs.getInt("MaSP");
+            if (!rs.wasNull()) {
+                hd.addCTHD(maSP, rs.getInt("SoLuong"));
+            }            }
             return hd;
 
         } catch (Exception e) {

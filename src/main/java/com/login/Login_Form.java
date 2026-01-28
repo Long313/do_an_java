@@ -1,5 +1,6 @@
-package com.form;
+package com.login;
 
+import com.auth.UserSession;
 import com.main.Main;
 import javax.swing.*;
 import java.awt.*;
@@ -88,8 +89,22 @@ public class Login_Form extends JFrame {
         String username = txtUser.getText();
         String password = new String(txtPass.getPassword());
 
-        // ===== Demo login =====
+        // ===== Demo login với phân quyền =====
+        String role = null;
+        // Admin account
         if ("admin".equals(username) && "123".equals(password)) {
+            role = "ADMIN";
+        } 
+        // User account  
+        else if ("user".equals(username) && "123".equals(password)) {
+            role = "USER";
+        }
+        
+        if (role != null) {
+            // Lưu thông tin vào session
+            UserSession.getInstance().login(username, role);
+            
+            // Mở Main form
             new Main().setVisible(true);
             dispose();
         } else {

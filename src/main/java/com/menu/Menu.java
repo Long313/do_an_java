@@ -1,5 +1,6 @@
 package com.menu;
 
+import com.auth.UserSession;
 import com.swing.MenuButton;
 import com.theme.SystemTheme;
 import java.awt.Color;
@@ -14,6 +15,7 @@ import java.awt.event.ActionListener;
 import java.awt.geom.Area;
 import java.awt.geom.RoundRectangle2D;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -44,6 +46,9 @@ public class Menu extends javax.swing.JPanel {
     private int selectedLocation = 151;
     private int targetLocation;
     private final List<EventMenu> events = new ArrayList<>();
+    
+    // Map từ visual index sang logic index để Main.java xử lý đúng
+    private List<Integer> indexMapping = new ArrayList<>();
 
     public Menu() {
         initComponents();
@@ -54,6 +59,10 @@ public class Menu extends javax.swing.JPanel {
     }
 
     private void initMenu() {
+        UserSession session = UserSession.getInstance();
+        
+        if (session.isAdmin()) {
+        // ===== ADMIN: Thêm tất cả menu =====
         addMenu("Dashboard", "0", 0);
         addMenu("Deparment", "1", 1);       
         addMenu("Staff", "2", 2);
@@ -65,10 +74,21 @@ public class Menu extends javax.swing.JPanel {
 //        addMenu("Expense", "8", 8);
         addMenu("Income", "9", 9);
         addMenu("Message", "10", 10);
-        //  add more menu here
+        } else {
+            // ===== USER: Chỉ thêm menu được phép =====
+            addMenu("Dashboard", "0", 0);
+            addMenu("Product", "3", 3);
+            addMenu("Bills", "4", 4);
+            addMenu("Report", "5", 5);
+            addMenu("User", "6", 6);
+            addMenu("Setting", "7", 7);
+            addMenu("Income", "9", 9);
+            addMenu("Message", "10", 10);
+        }
+        
         menu.repaint();
         menu.revalidate();
-        setSelectedMenu(0);
+        setSelectedMenu(0);       
         animator = new Animator(300);
         animator.addTarget(new TimingTargetAdapter() {
             @Override
@@ -87,7 +107,7 @@ public class Menu extends javax.swing.JPanel {
         animator.setResolution(0);
     }
 
-    private void addMenu(String menuName, String icon, int index) {
+    private void addMenu(String menuName, String icon, int logicIndex) {
         MenuButton m = new MenuButton();
         m.setIcoName(icon);
         m.setIcon(new ImageIcon(getClass().getResource("/com/icon/" + icon + ".png")));
@@ -95,16 +115,23 @@ public class Menu extends javax.swing.JPanel {
         m.setForeground(new Color(127, 127, 127));
         m.setHorizontalAlignment(JButton.LEFT);
         m.setText("  " + menuName);
+        
+        // Lưu logic index vào mapping
+        final int visualIndex = indexMapping.size();
+        indexMapping.add(logicIndex);
+        
         m.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent ae) {
-                if (index != selectedIndex) {
+                // So sánh với visual index (vị trí trong danh sách menu)
+                int currentVisualIndex = getCurrentVisualIndex();
+                if (visualIndex != currentVisualIndex) {
                     if (animator.isRunning()) {
                         animator.stop();
                     }
                     int y = m.getY() + menu.getY();
                     targetLocation = y;
-                    selectedIndex = index;
+                    selectedIndex = logicIndex; 
                     animator.removeTarget(target);
                     target = new PropertySetter(Menu.this, "selectedLocation", selectedLocation, targetLocation);
                     animator.addTarget(target);
@@ -113,6 +140,16 @@ public class Menu extends javax.swing.JPanel {
             }
         });
         menu.add(m);
+    }
+    
+    private int getCurrentVisualIndex() {
+        // Tìm visual index hiện tại dựa trên selectedIndex (logic index)
+        for (int i = 0; i < indexMapping.size(); i++) {
+            if (indexMapping.get(i) == selectedIndex) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     @Override
@@ -148,11 +185,22 @@ public class Menu extends javax.swing.JPanel {
         }
     }
 
-    public void setSelectedMenu(int index) {
-        MenuButton cmd = (MenuButton) menu.getComponent(index);
-        cmd.setForeground(Color.WHITE);
-        cmd.setEffectColor(Color.WHITE);
-        cmd.setIcon(new ImageIcon(getClass().getResource("/com/icon/" + cmd.getIcoName() + "_s.png")));
+    public void setSelectedMenu(int logicIndex) {
+        // Tìm visual index từ logic index
+        int visualIndex = -1;
+        for (int i = 0; i < indexMapping.size(); i++) {
+            if (indexMapping.get(i) == logicIndex) {
+                visualIndex = i;
+                break;
+            }
+        }
+        
+        if (visualIndex >= 0 && visualIndex < menu.getComponentCount()) {
+            MenuButton cmd = (MenuButton) menu.getComponent(visualIndex);
+            cmd.setForeground(Color.WHITE);
+            cmd.setEffectColor(Color.WHITE);
+            cmd.setIcon(new ImageIcon(getClass().getResource("/com/icon/" + cmd.getIcoName() + "_s.png")));
+        }
     }
 
     private void runEvent() {
